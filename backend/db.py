@@ -139,6 +139,25 @@ CREATE TABLE IF NOT EXISTS veto_records(
   reason TEXT NOT NULL,
   created_at REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS tally_gates(
+  id INTEGER PRIMARY KEY,
+  code TEXT UNIQUE NOT NULL,
+  proposal_id INTEGER NOT NULL REFERENCES proposals(id),
+  council_id INTEGER NOT NULL REFERENCES councils(id),
+  actor TEXT NOT NULL,
+  yes_power REAL NOT NULL,
+  no_power REAL NOT NULL,
+  abstain_power REAL NOT NULL,
+  cast_power REAL NOT NULL,
+  total_power REAL NOT NULL,
+  quorum_bps INTEGER NOT NULL,
+  pass_bps INTEGER NOT NULL,
+  reached INTEGER NOT NULL,
+  would_pass INTEGER NOT NULL,
+  status_written TEXT NOT NULL,
+  verdict TEXT NOT NULL,
+  created_at REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS resource_locks(
   id INTEGER PRIMARY KEY,
   resource_key TEXT UNIQUE NOT NULL,

@@ -43,6 +43,36 @@ def quorum_ok(yes: float, no: float, abstain: float, total: float, quorum_bps: i
     return reached, passed
 
 
+def gate_verdict(row, total: float, quorum_bps: int, pass_bps: int) -> dict:
+    """按票面与议事会阈值核验门禁，并对照记录状态判断是否假绿。
+
+    verified_status 只由法定门禁推出：未达法定人数必为 failed；
+    recorded_status 为库内实际状态。二者冲突且记录为 passed 即「错误通过成已过会」。
+    """
+    reached, passed = quorum_ok(
+        float(row["yes_power"]),
+        float(row["no_power"]),
+        float(row["abstain_power"]),
+        float(total),
+        quorum_bps,
+        pass_bps,
+    )
+    verified = "passed" if passed else "failed"
+    recorded = row["status"]
+    consistent = not (recorded == "passed" and verified != "passed")
+    return {
+        "quorum_reached": reached,
+        "would_pass": passed,
+        "recorded_status": recorded,
+        "verified_status": verified,
+        "status_consistent": consistent,
+        "quorum_bps": quorum_bps,
+        "pass_bps": pass_bps,
+        "total_power": float(total),
+    }
+
+
+
 def known_states() -> dict:
     return {
         "proposal": list(PROPOSAL_STATES),

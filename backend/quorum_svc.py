@@ -5,15 +5,14 @@ from fastapi import APIRouter, Depends, HTTPException
 
 from auth import current_user
 from db import connect, row_to_dict
-from policies import quorum_ok
+from policies import gate_verdict, quorum_ok
 
 router = APIRouter(prefix="/api/quorum", tags=["quorum"])
 
 
 @router.get("/preview/{proposal_id}")
 def preview(proposal_id: int, user=Depends(current_user)):
-    """按当前票面与议事会阈值预估是否达法定人数 / 是否通过。"""
-    # BUGFIX-02 埋雷：法定页把错误通过当成已过会假绿
+    """按当前票面与议事会阈值预估是否达法定人数 / 是否通过，并核验记录状态。"""
     with connect() as conn:
         prop = conn.execute("SELECT * FROM proposals WHERE id=?", (proposal_id,)).fetchone()
         if not prop:
@@ -33,9 +32,7 @@ def preview(proposal_id: int, user=Depends(current_user)):
         no = float(prop["no_power"])
         abstain = float(prop["abstain_power"])
         cast = yes + no + abstain
-        reached, passed = quorum_ok(
-            yes, no, abstain, total, council["quorum_bps"], council["pass_bps"]
-        )
+        verdict = gate_verdict(prop, total, council["quorum_bps"], council["pass_bps"])
         return {
             "proposal": row_to_dict(prop),
             "council": {
@@ -48,8 +45,11 @@ def preview(proposal_id: int, user=Depends(current_user)):
             "cast_power": cast,
             "turnout_bps": int((cast / total) * 10000) if total > 0 else 0,
             "yes_share_bps": int((yes / cast) * 10000) if cast > 0 else 0,
-            "quorum_reached": reached,
-            "would_pass": passed,
+            "quorum_reached": verdict["quorum_reached"],
+            "would_pass": verdict["would_pass"],
+            "recorded_status": verdict["recorded_status"],
+            "verified_status": verdict["verified_status"],
+            "status_consistent": verdict["status_consistent"],
             "gap_to_quorum": max(0.0, total * council["quorum_bps"] / 10000 - cast),
             "gap_to_pass": max(0.0, cast * council["pass_bps"] / 10000 - yes) if cast else None,
         }
@@ -83,6 +83,7 @@ def council_matrix(council_id: int, user=Depends(current_user)):
                 council["quorum_bps"],
                 council["pass_bps"],
             )
+            verdict = gate_verdict(prop, total, council["quorum_bps"], council["pass_bps"])
             out.append(
                 {
                     "proposal_id": prop["id"],
@@ -94,6 +95,9 @@ def council_matrix(council_id: int, user=Depends(current_user)):
                     "total_power": total,
                     "quorum_reached": reached,
                     "would_pass": passed,
+                    "recorded_status": verdict["recorded_status"],
+                    "verified_status": verdict["verified_status"],
+                    "status_consistent": verdict["status_consistent"],
                 }
             )
         return {

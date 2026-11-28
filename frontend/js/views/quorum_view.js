@@ -47,6 +47,10 @@ window.VSQuorum = {
           · 通过预估
           <span class="tag" :class="preview.would_pass ? 'ok' : 'bad'">{{ preview.would_pass ? '可通过' : '未通过' }}</span>
         </p>
+        <p v-if="!preview.status_consistent" class="msg bad">
+          门禁核验不一致：记录状态「{{ preview.recorded_status }}」，按法定门禁应为「{{ preview.verified_status }}」，
+          此案不得视为已过会。
+        </p>
         <p>距法定人数缺口算力 {{ preview.gap_to_quorum }}</p>
       </div>
     </div>
@@ -58,13 +62,17 @@ window.VSQuorum = {
       <button class="btn" @click="loadMatrix">刷新矩阵</button>
       <div class="table-wrap" v-if="matrix" style="margin-top:0.75rem">
         <table>
-          <thead><tr><th>提案</th><th>状态</th><th>赞成</th><th>反对</th><th>弃权</th><th>总算力</th><th>法定</th><th>通过</th></tr></thead>
+          <thead><tr><th>提案</th><th>状态</th><th>赞成</th><th>反对</th><th>弃权</th><th>总算力</th><th>法定</th><th>通过</th><th>门禁核验</th></tr></thead>
           <tbody>
             <tr v-for="x in matrix.items" :key="x.proposal_id">
               <td>{{ x.code }}</td><td>{{ x.status }}</td>
               <td>{{ x.yes_power }}</td><td>{{ x.no_power }}</td><td>{{ x.abstain_power }}</td><td>{{ x.total_power }}</td>
               <td>{{ x.quorum_reached ? '是' : '否' }}</td>
               <td>{{ x.would_pass ? '是' : '否' }}</td>
+              <td>
+                <span v-if="x.status_consistent" class="tag ok">一致</span>
+                <span v-else class="tag bad">{{ x.recorded_status }}→{{ x.verified_status }} 不一致</span>
+              </td>
             </tr>
           </tbody>
         </table>

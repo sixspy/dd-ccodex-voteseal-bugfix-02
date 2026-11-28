@@ -58,6 +58,17 @@ window.VSProposals = {
       <h2>提案详情 {{ detail.code }}</h2>
       <p>{{ detail.body }}</p>
       <p>调用摘要：{{ detail.calldata_digest }} · 快照 {{ detail.snapshot_id }}</p>
+      <p>
+        记录状态 <span class="tag">{{ detail.status }}</span>
+        · 法定门禁 {{ detail.quorum_reached ? '已达' : '未达' }}
+        · 门禁核验
+        <span class="tag" :class="detail.status_consistent ? 'ok' : 'bad'">
+          {{ detail.status_consistent ? '一致' : ('应为 ' + detail.verified_status) }}
+        </span>
+      </p>
+      <p v-if="!detail.status_consistent" class="msg bad">
+        记录状态「{{ detail.status }}」与法定门禁不符，此处不得视为已过会。
+      </p>
     </div>
   </div>`
 };
